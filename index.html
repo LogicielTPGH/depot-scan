@@ -541,9 +541,8 @@ function ouvrir(a, idx) {
     st.className = 'pill' + (a.stock <= 0 ? ' zero' : '');
     st.textContent = 'En stock : ' + pluriel(a.stock, a.boite ? 'boîte' : 'unité');
   }
-  $('blocChoix').classList.toggle('hidden', !a.boite);
-  $('chBoiteN').textContent = a.n ? 'de ' + a.n : ' ';
-  choixBoite = a.boite ? (ligne ? !!ligne.parBoite : null) : false;
+  $('blocChoix').classList.add('hidden');
+  choixBoite = !!a.boite; /* rangé en boîte : on prend la boîte entière, sans l'ouvrir */
   majChoix();
   $('inQty').value = ligne ? ligne.q : 1;
   $('btnRetirer').classList.toggle('hidden', editIdx < 0);
@@ -554,7 +553,7 @@ function ouvrir(a, idx) {
 function majChoix() {
   $('chUnite').classList.toggle('on', choixBoite === false);
   $('chBoite').classList.toggle('on', choixBoite === true);
-  $('lblQty').textContent = choixBoite === true ? 'Nombre de boîtes' : choixBoite === false && article && article.boite ? 'Nombre d\'unités' : 'Quantité';
+  $('lblQty').textContent = choixBoite ? 'Nombre de boîtes (boîtes fermées, ne pas ouvrir)' : 'Nombre d\'unités';
 }
 $('chUnite').addEventListener('click', () => { choixBoite = false; majChoix(); majBouton(); });
 $('chBoite').addEventListener('click', () => { choixBoite = true; majChoix(); majBouton(); });
@@ -671,8 +670,10 @@ $('btnIA').addEventListener('click', async () => {
     const r = await call('analyserIA', token, texte, mode);
     let n = 0;
     r.lignes.forEach(l => {
+      const art = cat.code.get(norm(l.id));
+      l.parBoite = !!(art && art.boite);
       const deja = panier.find(x => !x.libre && x.id === l.id && !!x.parBoite === !!l.parBoite);
-      if (deja) deja.q += l.q; else panier.push({ id: l.id, q: l.q, parBoite: !!l.parBoite });
+      if (deja) deja.q += l.q; else panier.push({ id: l.id, q: l.q, parBoite: l.parBoite });
       n++;
     });
     r.nouveaux.forEach((h, i) => {
